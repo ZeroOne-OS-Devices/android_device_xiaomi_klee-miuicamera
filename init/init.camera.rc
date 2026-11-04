@@ -1,7 +1,22 @@
 on post-fs-data
     symlink /odm/etc/camera/72.png /data/vendor/camera/72.png
     symlink /odm/etc/camera/73.png /data/vendor/camera/73.png
-    symlink /odm/etc/camera/xiaomi/configs /data/vendor/camera/watermarks
     chown cameraserver camera /data/vendor/camera/72.png
     chown cameraserver camera /data/vendor/camera/73.png
-    chown cameraserver camera /data/vendor/camera/watermarks
+
+    # Watermarks: a writable directory, so MiuiCamera (through misys) can
+    # unpack the packs it does not find, e.g. leica/<id>. The packs shipped
+    # in /odm are linked in one by one. Older builds linked the whole
+    # directory to /odm, drop that link first; on later boots rm fails on
+    # the real directory and is harmless.
+    rm /data/vendor/camera/watermarks
+    mkdir /data/vendor/camera/watermarks 0777 cameraserver camera
+    symlink /odm/etc/camera/xiaomi/configs/2026_parents_day /data/vendor/camera/watermarks/2026_parents_day
+    symlink /odm/etc/camera/xiaomi/configs/classic /data/vendor/camera/watermarks/classic
+    symlink /odm/etc/camera/xiaomi/configs/film /data/vendor/camera/watermarks/film
+    symlink /odm/etc/camera/xiaomi/configs/sports /data/vendor/camera/watermarks/sports
+    symlink /odm/etc/camera/xiaomi/configs/standard /data/vendor/camera/watermarks/standard
+    symlink /odm/etc/camera/xiaomi/configs/tag /data/vendor/camera/watermarks/tag
+    symlink /odm/etc/camera/xiaomi/configs/assets_copied /data/vendor/camera/watermarks/assets_copied
+    symlink /odm/etc/camera/xiaomi/configs/ranges.json /data/vendor/camera/watermarks/ranges.json
+    symlink /odm/etc/camera/xiaomi/configs/version /data/vendor/camera/watermarks/version
