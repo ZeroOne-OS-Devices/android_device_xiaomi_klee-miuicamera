@@ -1,20 +1,50 @@
-# MiuiCamera is signed with the platform key and runs as platform_app, as on
-# the stock firmware
 allow platform_app unlabeled:filesystem { getattr };
 allow platform_app app_data_file:file execute;
 
+# MiuiCamera is signed with the platform key. Its target SDK decides which
+# one of the two domains it runs in, platform_app_36 up to 36. The rules of
+# the vendor are only written for platform_app, so it gets here what the
+# camera needs from them.
+define(`miuicamera_domains', `{ platform_app platform_app_36 }')
+
+allow platform_app_36 unlabeled:filesystem getattr;
+allow platform_app_36 app_data_file:file execute;
+
 # Camera HAL and its extensions, found and called without the camera server.
-# Not hal_client_domain(), in the recovery policy that would make platform_app
-# a camera HAL itself.
+# Not hal_client_domain(), in the recovery policy that would make the app a
+# camera HAL itself.
 typeattribute platform_app hal_camera_client;
-allow platform_app hal_camera:memfd_file { read write getattr map };
-allow hal_camera platform_app:memfd_file { read write getattr map };
+typeattribute platform_app_36 hal_camera_client;
+allow miuicamera_domains hal_camera:memfd_file { read write getattr map };
+allow hal_camera miuicamera_domains:memfd_file { read write getattr map };
+
+# Misys, image buffers and picture quality
+hal_client_domain(platform_app_36, hal_misys_vendor)
+hal_client_domain(platform_app_36, hal_allocator)
+hal_client_domain(platform_app_36, hal_mtk_pq)
+
+# Hardware JPEG, the APU and the fences of the GPU
+allow platform_app_36 proc_mtk_jpeg:file rw_file_perms;
+allowxperm platform_app_36 proc_mtk_jpeg:file ioctl {
+      JPG_BRIDGE_DEC_IO_LOCK
+      JPG_BRIDGE_DEC_IO_WAIT
+      JPG_BRIDGE_DEC_IO_UNLOCK
+};
+binder_call(platform_app_36, mtk_hal_neuralnetworks)
+allow platform_app_36 { mdla_device vpu_device sw_sync_device }:chr_file rw_file_perms;
+
+# Lookup tables and watermarks
+r_dir_file(platform_app_36, vendor_camera_data_file)
+
+get_prop(platform_app_36, vendor_display_type_prop)
+get_prop(platform_app_36, vendor_us_proximity_prop)
+get_prop(platform_app_36, vendor_mtk_c2_log_prop)
 
 # Board temperature, to limit the resolution and the flash
-r_dir_file(platform_app, sysfs_therm)
+r_dir_file(miuicamera_domains, sysfs_therm)
 
 # Event log of Xiaomi
-allow platform_app miev_dev:chr_file w_file_perms;
+allow miuicamera_domains miev_dev:chr_file w_file_perms;
 
 # Properties without a label of their own
-dontaudit platform_app vendor_default_prop:file r_file_perms;
+dontaudit miuicamera_domains vendor_default_prop:file r_file_perms;
