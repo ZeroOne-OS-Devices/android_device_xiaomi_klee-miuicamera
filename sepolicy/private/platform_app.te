@@ -1,0 +1,2 @@
+# MiuiCamera looks at the memory pressure before it takes a burst
+allow platform_app { proc_pressure_cpu proc_pressure_io proc_pressure_mem }:file r_file_perms;

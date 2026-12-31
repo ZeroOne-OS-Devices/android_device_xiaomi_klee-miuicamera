@@ -1,1 +1,17 @@
-permissive mtk_hal_camera;
+allow mtk_hal_camera unlabeled:filesystem getattr;
+allow mtk_hal_camera cgroup_v2:file r_file_perms;
+
+# Event log of Xiaomi
+allow mtk_hal_camera miev_dev:chr_file w_file_perms;
+
+# Free space of the write booster of the UFS, before a burst is stored
+allow mtk_hal_camera sysfs_devices_block:file r_file_perms;
+
+# Properties of the zygote and the graphics stack, read by the neural networks
+get_prop(mtk_hal_camera, zygote_config_prop)
+get_prop(mtk_hal_camera, graphics_config_writable_prop)
+
+# It looks for debug files in /data/local/tmp and for properties without a
+# label, it works without them
+dontaudit mtk_hal_camera shell_data_file:dir search;
+dontaudit mtk_hal_camera default_prop:file r_file_perms;
